@@ -1,46 +1,29 @@
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import List
+from database import Base, engine
+from routes.user_routes import router as user_router
 
 app = FastAPI()
 
-class User(BaseModel):
-    id: int
-    name: str
-    email: str
-    password: str
+# Cria as tabelas no SQLite
+Base.metadata.create_all(bind=engine)
 
-
-class Users(BaseModel):
-    users: List[User]
-
-
-origins = [
-    "http://localhost:3000",
-]
-
+# CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["http://localhost:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Rotas
+app.include_router(user_router)
 
-momory_db: {'users': []}
+@app.get("/")
+def root():
+    return {"message": "Backend com SQLite funcionando!"}
 
-@app.get('/users', response_model=User)
-def get_users():
-    return Users(users=momory_db['users'])
-
-@app.post('/users', response_model=User)
-def create_user(user: User):
-    momory_db['users'].append(user)
-    return user
-
-
-if __name__ == '__main__':
-    uvicorn.run(app, host='127.0.0.1', port=8000)
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=8000)
